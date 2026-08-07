@@ -1,0 +1,964 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>海外事业部-法务工作台</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  html, body {
+    height: 100%;
+    font-family: "微软雅黑", "Microsoft YaHei", "PingFang SC", "Hiragino Sans GB", sans-serif;
+    color: #222222; background: #F2F4F7; font-size: 14px;
+  }
+  ::-webkit-scrollbar { width: 9px; height: 9px; }
+  ::-webkit-scrollbar-thumb { background: #C2C9D2; border-radius: 5px; }
+  ::-webkit-scrollbar-track { background: transparent; }
+
+  .layout { display: flex; min-height: 100vh; }
+
+  /* ===== 左侧导航 ===== */
+  .sidebar {
+    width: 240px; flex-shrink: 0; background: #0F2B4D; color: #FFFFFF;
+    position: fixed; top: 0; left: 0; bottom: 0; display: flex; flex-direction: column; overflow-y: auto;
+  }
+  .sidebar .brand { padding: 18px 18px 14px; border-bottom: 1px solid rgba(255,255,255,0.12); }
+  .sidebar .brand .logo { display: flex; align-items: center; gap: 10px; }
+  .sidebar .brand .mark { width: 34px; height: 34px; background: #8A94A0; border-radius: 4px; display: flex; align-items: center; justify-content: center; font-weight: bold; font-size: 16px; color: #0F2B4D; }
+  .sidebar .brand .title { font-size: 15px; font-weight: bold; line-height: 1.35; }
+  .sidebar .brand .sub { margin-top: 4px; font-size: 11px; color: #8A94A0; }
+
+  .nav { padding: 12px 12px; flex: 1; }
+  .nav-group { margin-bottom: 6px; }
+  .nav-group-title {
+    display: flex; align-items: center; justify-content: space-between;
+    font-size: 12px; color: #8A94A0; padding: 8px 10px 4px; letter-spacing: 1px; cursor: pointer; user-select: none;
+  }
+  .nav-group-title .fold { transition: transform .2s; font-size: 10px; }
+  .nav-group.collapsed .fold { transform: rotate(-90deg); }
+  .nav-group.collapsed .nav-items { display: none; }
+  .nav-items { overflow: hidden; }
+  .nav-item {
+    display: flex; align-items: center; gap: 10px; padding: 10px 12px; margin: 2px 0;
+    border-radius: 5px; cursor: pointer; color: #E5E9EF; font-size: 14px; user-select: none; transition: background .15s;
+  }
+  .nav-item .ico { width: 18px; height: 18px; flex-shrink: 0; border: 1px solid #8A94A0; border-radius: 3px; position: relative; }
+  .nav-item .ico::after { content: ""; position: absolute; width: 8px; height: 1px; background: #8A94A0; top: 6px; left: 3px; box-shadow: 0 3px 0 #8A94A0, 0 6px 0 #8A94A0; }
+  .nav-item:hover { background: #1C3E66; }
+  .nav-item.active { background: #2A3440; box-shadow: inset 3px 0 0 #8A94A0; font-weight: bold; color: #FFFFFF; }
+  .nav-item.dragging { opacity: .4; }
+  .nav-item.drop-target { box-shadow: inset 0 2px 0 #8A94A0; }
+
+  .sidebar .foot { padding: 12px 18px; font-size: 11px; color: #8A94A0; border-top: 1px solid rgba(255,255,255,0.12); }
+
+  /* ===== 主区 ===== */
+  .main { flex: 1; margin-left: 240px; display: flex; flex-direction: column; min-height: 100vh; }
+  .topbar {
+    background: #FFFFFF; border-bottom: 2px solid #0F2B4D; padding: 12px 24px;
+    position: sticky; top: 0; z-index: 5; display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px;
+  }
+  .topbar .t-left .h1 { font-size: 18px; color: #0F2B4D; font-weight: bold; }
+  .topbar .t-left .h2 { font-size: 12px; color: #555555; margin-top: 2px; }
+  .topbar .clock { text-align: right; color: #2A3440; }
+  .topbar .clock .time { font-size: 20px; font-weight: bold; font-variant-numeric: tabular-nums; color: #0F2B4D; }
+  .topbar .clock .date { font-size: 12px; color: #555555; margin-top: 2px; }
+  .sync-pill { align-self: center; font-size: 12px; padding: 4px 11px; border-radius: 20px; background: #EEF1F5; color: #5A6573; border: 1px solid #DCE1E8; white-space: nowrap; }
+  .sync-pill.on { background: #E6F4EA; color: #1E7E45; border-color: #BFE3C9; }
+  .sync-pill.err { background: #FDECEA; color: #C0392B; border-color: #F3C4BD; }
+  .sync-msg { margin-top: 12px; font-size: 13px; color: #5A6573; }
+  .sync-msg.ok { color: #1E7E45; }
+  .sync-msg.err { color: #C0392B; }
+  .row.col { flex-direction: column; align-items: stretch; gap: 6px; }
+  .row.col label { font-size: 13px; color: #3A4250; }
+  .ck-line { display: flex; align-items: center; gap: 6px; font-size: 13px; color: #3A4250; }
+  .hint { font-size: 12.5px; color: #6A7480; line-height: 1.6; }
+  .hint.warn { color: #8A5B00; background: #FFF7E6; border: 1px solid #F3E2B8; padding: 8px 10px; border-radius: 6px; }
+  pre.code { background: #0F2B4D; color: #E8EDF3; padding: 12px; border-radius: 6px; font-size: 12px; overflow: auto; white-space: pre; }
+
+  .content { padding: 22px 24px 36px; flex: 1; }
+  .module { display: none; animation: fade .25s ease; }
+  .module.active { display: block; }
+  @keyframes fade { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+
+  .module-head { margin-bottom: 18px; }
+  .module-head .m-title { font-size: 17px; color: #0F2B4D; font-weight: bold; padding-left: 10px; border-left: 4px solid #8A94A0; }
+  .module-head .m-sub { margin-top: 6px; font-size: 13px; color: #555555; }
+
+  .panel { background: #FFFFFF; border: 1px solid #E2E6EB; border-radius: 8px; padding: 16px; margin-bottom: 16px; }
+  .panel h3 { font-size: 14px; color: #2A3440; margin-bottom: 12px; display: flex; align-items: center; gap: 8px; }
+  .panel h3 .tag { background: #E8ECF1; color: #555555; font-size: 11px; font-weight: normal; padding: 2px 8px; border-radius: 10px; }
+
+  /* 表单 */
+  .row { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; margin-bottom: 10px; }
+  input, select, textarea {
+    font-family: inherit; font-size: 13px; padding: 7px 10px; border: 1px solid #D5DAE1; border-radius: 5px; background: #fff; color: #222; outline: none;
+  }
+  input:focus, select:focus, textarea:focus { border-color: #0F2B4D; }
+  textarea { resize: vertical; min-height: 40px; width: 100%; }
+  button.btn { font-family: inherit; font-size: 13px; padding: 7px 14px; border: 1px solid #2A3440; background: #2A3440; color: #fff; border-radius: 5px; cursor: pointer; transition: background .15s; }
+  button.btn:hover { background: #0F2B4D; }
+  button.btn.gray { background: #8A94A0; border-color: #8A94A0; }
+  button.btn.gray:hover { background: #6f7984; }
+  button.btn.sm { padding: 4px 10px; font-size: 12px; }
+  button.icon { border: 1px solid #D5DAE1; background: #fff; color: #555; border-radius: 5px; cursor: pointer; padding: 4px 9px; font-size: 12px; }
+  button.icon:hover { background: #0F2B4D; color: #fff; border-color: #0F2B4D; }
+
+  /* 卡片/列表 */
+  .card-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 14px; }
+  .card { position: relative; background: #fff; border: 1px solid #E2E6EB; border-radius: 6px; padding: 16px; display: flex; flex-direction: column; min-height: 120px; transition: border-color .15s, box-shadow .15s; }
+  .card:hover { border-color: #0F2B4D; box-shadow: 0 2px 10px rgba(15,43,77,0.12); }
+  .card .card-top { display: flex; gap: 12px; }
+  .card .file-ico { width: 38px; height: 46px; flex-shrink: 0; background: #F2F4F7; border: 1px solid #D5DAE1; border-radius: 3px; position: relative; }
+  .card .file-ico::after { content: ""; position: absolute; top: 0; right: 0; border-width: 0 11px 11px 0; border-style: solid; border-color: #fff #fff #D5DAE1 #fff; }
+  .card .card-body { flex: 1; padding-right: 28px; }
+  .card .card-name { font-weight: bold; line-height: 1.4; }
+  .card .card-note { margin-top: 6px; font-size: 12px; color: #555; line-height: 1.5; }
+  .card .card-edit { position: absolute; top: 10px; right: 10px; width: 24px; height: 24px; border: 1px solid #C2C9D2; background: #fff; color: #555; border-radius: 4px; cursor: pointer; font-size: 12px; }
+  .card .card-edit:hover { background: #0F2B4D; color: #fff; border-color: #0F2B4D; }
+  .card .card-foot { margin-top: 12px; display: flex; gap: 8px; }
+  .card .jump-btn { flex: 1; text-align: center; background: #2A3440; color: #fff; font-size: 12px; padding: 5px 8px; border-radius: 4px; border: 1px solid #2A3440; cursor: pointer; }
+  .card .jump-btn.local { background: #8A94A0; border-color: #8A94A0; }
+  .card .jump-btn:hover { background: #0F2B4D; border-color: #0F2B4D; }
+  .card .jump-btn.local:hover { background: #6f7984; border-color: #6f7984; }
+  .card .card-name[contenteditable="true"], .card .card-note[contenteditable="true"] { outline: 1px dashed #C2C9D2; padding: 2px; background: #FFFDF5; border-radius: 3px; }
+
+  /* 表格 */
+  table.tbl { width: 100%; border-collapse: collapse; background: #fff; border: 1px solid #E2E6EB; border-radius: 6px; overflow: hidden; }
+  table.tbl th, table.tbl td { border: 1px solid #ECEFF3; padding: 9px 11px; text-align: left; font-size: 13px; vertical-align: top; }
+  table.tbl th { background: #E8ECF1; color: #2A3440; font-weight: bold; }
+  table.tbl td[contenteditable="true"] { background: #FFFDF5; outline: 1px dashed #D5DAE1; }
+  table.tbl tr:hover td { background: #F7F9FC; }
+  table.tbl td[contenteditable="true"]:hover { background: #FFF8E1; }
+  .tbl-toolbar { display: flex; gap: 8px; align-items: center; margin-bottom: 10px; flex-wrap: wrap; }
+
+  /* 首页看板 */
+  .dash { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 14px; }
+  .stat { background: #fff; border: 1px solid #E2E6EB; border-radius: 8px; padding: 16px; }
+  .stat .num { font-size: 28px; font-weight: bold; color: #0F2B4D; }
+  .stat .lbl { font-size: 12px; color: #555; margin-top: 4px; }
+  .stat .sub { font-size: 11px; color: #8A94A0; margin-top: 2px; }
+
+  .clock-card { background: linear-gradient(135deg,#0F2B4D,#1C3E66); color: #fff; border-radius: 10px; padding: 20px 24px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px; }
+  .clock-card .big { font-size: 40px; font-weight: bold; font-variant-numeric: tabular-nums; }
+  .clock-card .meta { font-size: 14px; line-height: 1.7; }
+  .clock-card .meta .lunar { color: #8A94A0; }
+  .quote { margin-top: 14px; padding: 14px 18px; background: rgba(138,148,160,.15); border-left: 3px solid #8A94A0; border-radius: 0 6px 6px 0; font-size: 15px; min-height: 24px; transition: opacity .4s; }
+
+  .cd-list { display: flex; flex-direction: column; gap: 8px; }
+  .cd-item { display: flex; align-items: center; gap: 12px; padding: 10px 12px; border: 1px solid #E2E6EB; border-radius: 6px; background: #fff; }
+  .cd-item .days { font-size: 22px; font-weight: bold; color: #0F2B4D; min-width: 64px; }
+  .cd-item .days.soon { color: #B0413E; }
+  .cd-item .info { flex: 1; }
+  .cd-item .info .nm { font-weight: bold; }
+  .cd-item .info .dt { font-size: 12px; color: #555; }
+  .cd-tag { font-size: 11px; padding: 2px 8px; border-radius: 10px; background: #E8ECF1; color: #555; }
+
+  /* 列表项（计划/待办/学习/备忘） */
+  .list { display: flex; flex-direction: column; gap: 8px; }
+  .item { display: flex; align-items: flex-start; gap: 10px; padding: 11px 12px; border: 1px solid #E2E6EB; border-radius: 6px; background: #fff; transition: box-shadow .15s; }
+  .item:hover { box-shadow: 0 1px 6px rgba(15,43,77,.1); }
+  .item.dragging { opacity: .4; }
+  .item.drop-target { box-shadow: inset 0 2px 0 #8A94A0; }
+  .item .handle { cursor: grab; color: #8A94A0; user-select: none; padding-top: 2px; }
+  .item .body { flex: 1; min-width: 0; }
+  .item .body .tt { font-weight: bold; }
+  .item .body .tt[contenteditable="true"] { outline: 1px dashed #C2C9D2; padding: 1px 3px; background: #FFFDF5; border-radius: 3px; }
+  .item .body .meta { font-size: 12px; color: #555; margin-top: 3px; }
+  .item .ops { display: flex; gap: 6px; align-items: center; flex-shrink: 0; }
+  .pill { font-size: 11px; padding: 2px 8px; border-radius: 10px; }
+  .pill.hi { background: #FBE3E2; color: #B0413E; }
+  .pill.mid { background: #FFF3D6; color: #9A6B00; }
+  .pill.lo { background: #E8ECF1; color: #555; }
+  .pill.done { background: #E2EFE6; color: #2E7D4F; }
+  .pill.delay { background: #FBE3E2; color: #B0413E; }
+  .pill.plan { background: #E8ECF1; color: #2A3440; }
+  .star { color: #B0413E; }
+  .progress { height: 8px; background: #ECEFF3; border-radius: 5px; overflow: hidden; margin-top: 8px; }
+  .progress > i { display: block; height: 100%; background: #0F2B4D; }
+  .search { width: 100%; max-width: 320px; }
+
+  .page-foot { background: #2A3440; color: #C2C9D2; text-align: center; padding: 12px 24px; font-size: 12px; }
+
+  /* 空态 */
+  .empty { color: #8A94A0; font-size: 13px; padding: 18px; text-align: center; border: 1px dashed #D5DAE1; border-radius: 6px; }
+
+  @media (max-width: 880px) { .sidebar { width: 200px; } .main { margin-left: 200px; } }
+</style>
+</head>
+<body>
+<div class="layout">
+  <aside class="sidebar">
+    <div class="brand">
+      <div class="logo">
+        <div class="mark">法</div>
+        <div class="title">海外事业部<br>法务工作台</div>
+      </div>
+      <div class="sub">海外法务合规一体化办公平台</div>
+    </div>
+    <nav class="nav" id="nav">
+      <div class="nav-group" data-group="personal">
+        <div class="nav-group-title">个人办公管理体系 <span class="fold">▾</span></div>
+        <div class="nav-items">
+          <div class="nav-item active" draggable="true" data-target="m_home"><span class="ico"></span>工作台首页</div>
+          <div class="nav-item" draggable="true" data-target="m_plan"><span class="ico"></span>今日计划</div>
+          <div class="nav-item" draggable="true" data-target="m_todo"><span class="ico"></span>工作待办</div>
+          <div class="nav-item" draggable="true" data-target="m_study"><span class="ico"></span>学习管理</div>
+          <div class="nav-item" draggable="true" data-target="m_memo"><span class="ico"></span>备忘录</div>
+          <div class="nav-item" draggable="true" data-target="m_sync"><span class="ico"></span>数据同步</div>
+        </div>
+      </div>
+      <div class="nav-group" data-group="legal">
+        <div class="nav-group-title">法务专业体系 <span class="fold">▾</span></div>
+        <div class="nav-items">
+          <div class="nav-item" draggable="true" data-target="m_legal"><span class="ico"></span>法务体系</div>
+          <div class="nav-item" draggable="true" data-target="m_cert"><span class="ico"></span>章证照体系</div>
+          <div class="nav-item" draggable="true" data-target="m_internal"><span class="ico"></span>内控运营体系</div>
+          <div class="nav-item" draggable="true" data-target="m_contract"><span class="ico"></span>合同体系</div>
+        </div>
+      </div>
+    </nav>
+    <div class="foot">本地数据保密存储<br>仅存于本机浏览器</div>
+  </aside>
+
+  <div class="main">
+    <header class="topbar">
+      <div class="t-left">
+        <div class="h1">海外事业部-法务工作台</div>
+        <div class="h2">海外法务合规一体化办公平台</div>
+      </div>
+      <div class="sync-pill" id="syncPill">未同步</div>
+      <div class="clock">
+        <div class="time" id="clkTime">--:--:--</div>
+        <div class="date" id="clkDate">加载中…</div>
+      </div>
+    </header>
+
+    <main class="content">
+
+      <!-- 0 首页 -->
+      <section class="module active" id="m_home">
+        <div class="module-head">
+          <div class="m-title">工作台首页</div>
+          <div class="m-sub">核心门户 · 实时时间、每周寄语与数据概览</div>
+        </div>
+        <div class="clock-card">
+          <div>
+            <div class="big" id="homeTime">--:--:--</div>
+            <div class="meta" id="homeMeta">—</div>
+          </div>
+          <div class="quote" id="homeQuote">—</div>
+        </div>
+
+        <div class="panel" style="margin-top:16px;">
+          <h3>数据概览 <span class="tag">实时统计</span></h3>
+          <div class="dash">
+            <div class="stat"><div class="num" id="stPlan">0</div><div class="lbl">今日计划事项</div><div class="sub">当日时间轴条目</div></div>
+            <div class="stat"><div class="num" id="stTodo">0</div><div class="lbl">未完成任务</div><div class="sub">工作待办未完成</div></div>
+          </div>
+        </div>
+
+      </section>
+
+      <!-- 1 今日计划 -->
+      <section class="module" id="m_plan">
+        <div class="module-head">
+          <div class="m-title">今日计划</div>
+          <div class="m-sub">当日工作日程时间轴（开庭 / 报备 / 审核 / 会议）</div>
+        </div>
+        <div class="panel">
+          <div class="row">
+            <input id="plTime" type="time" style="width:120px">
+            <input id="plTitle" placeholder="事项（如：合同审核）" style="flex:1;min-width:180px">
+            <select id="plTag">
+              <option value="合同审核">合同审核</option>
+              <option value="合规报备">合规报备</option>
+              <option value="法务会议">法务会议</option>
+              <option value="对外对接">对外对接</option>
+              <option value="其他">其他</option>
+            </select>
+            <button class="btn" id="plAdd">添加日程</button>
+          </div>
+          <textarea id="plDetail" placeholder="事项详情（可选）" style="margin-bottom:10px;"></textarea>
+          <div class="list" id="planList"></div>
+        </div>
+      </section>
+
+      <!-- 2 工作待办 -->
+      <section class="module" id="m_todo">
+        <div class="module-head">
+          <div class="m-title">工作待办</div>
+          <div class="m-sub">法务任务管理 · 优先级 / 状态 / 分类筛选 / 拖拽排序</div>
+        </div>
+        <div class="panel">
+          <div class="row">
+            <input id="tdTitle" placeholder="任务内容" style="flex:1;min-width:200px">
+            <select id="tdPri">
+              <option value="hi">高</option>
+              <option value="mid" selected>中</option>
+              <option value="lo">低</option>
+            </select>
+            <select id="tdType">
+              <option value="合同处理">合同处理</option>
+              <option value="章证照管理">章证照管理</option>
+              <option value="合规内控">合规内控</option>
+              <option value="香港法规对接">香港法规对接</option>
+              <option value="其他">其他</option>
+            </select>
+            <button class="btn" id="tdAdd">添加任务</button>
+          </div>
+          <div class="row">
+            <span style="font-size:12px;color:#555;">筛选：</span>
+            <button class="icon sm flt" data-f="all">全部</button>
+            <button class="icon sm flt" data-f="合同处理">合同处理</button>
+            <button class="icon sm flt" data-f="章证照管理">章证照管理</button>
+            <button class="icon sm flt" data-f="合规内控">合规内控</button>
+            <button class="icon sm flt" data-f="香港法规对接">香港法规对接</button>
+            <span style="flex:1"></span>
+            <button class="icon sm" id="tdShowDone">显示已完成</button>
+          </div>
+          <div class="list" id="todoList"></div>
+        </div>
+      </section>
+
+      <!-- 3 学习管理 -->
+      <section class="module" id="m_study">
+        <div class="module-head">
+          <div class="m-title">学习管理</div>
+          <div class="m-sub">法务专项学习追踪（香港法规 / 合规 / 合同 / 涉外法务）</div>
+        </div>
+        <div class="panel">
+          <div class="row">
+            <input id="stName" placeholder="学习内容（如：香港公司条例）" style="flex:1;min-width:200px">
+            <input id="stGoal" type="number" placeholder="周目标(分钟)" style="width:130px">
+            <select id="stCat">
+              <option value="香港法规">香港法规</option>
+              <option value="合规知识">合规知识</option>
+              <option value="合同条款">合同条款</option>
+              <option value="涉外法务">涉外法务</option>
+            </select>
+            <button class="btn" id="stAdd">添加学习项</button>
+          </div>
+          <div class="list" id="studyList"></div>
+        </div>
+      </section>
+
+      <!-- 4 备忘录 -->
+      <section class="module" id="m_memo">
+        <div class="module-head">
+          <div class="m-title">备忘录</div>
+          <div class="m-sub">法务快速记事 · 置顶 / 搜索 / 分类归档</div>
+        </div>
+        <div class="panel">
+          <div class="row">
+            <input id="memoText" placeholder="输入便签内容，回车快速添加" style="flex:1;min-width:220px">
+            <select id="memoCat">
+              <option value="合规要点">合规要点</option>
+              <option value="法规笔记">法规笔记</option>
+              <option value="工作提醒">工作提醒</option>
+              <option value="条款备注">条款备注</option>
+              <option value="其他">其他</option>
+            </select>
+            <button class="btn" id="memoAdd">添加</button>
+          </div>
+          <div class="row">
+            <input id="memoSearch" class="search" placeholder="🔍 全局关键词搜索备忘录">
+          </div>
+          <div class="list" id="memoList"></div>
+        </div>
+      </section>
+
+      <!-- 法务体系 -->
+      <section class="module" id="m_legal">
+        <div class="module-head">
+          <div class="m-title">法务体系</div>
+          <div class="m-sub">香港法规与集团法务手册归档入口（支持腾讯文档 / 本地文档双跳转 + 在线备注）</div>
+        </div>
+        <div class="card-grid" id="legalCards"></div>
+      </section>
+
+      <!-- 章证照体系 -->
+      <section class="module" id="m_cert">
+        <div class="module-head">
+          <div class="m-title">章证照体系</div>
+          <div class="m-sub">印章制度归档与证照台账管理</div>
+        </div>
+        <div class="card-grid" id="certCards" style="margin-bottom:16px;"></div>
+        <div class="panel">
+          <h3>证照清单 <span class="tag">台账 · 可编辑</span></h3>
+          <div class="tbl-toolbar">
+            <button class="btn sm" data-add="cert_list">+ 添加行</button>
+            <button class="btn gray sm" data-del="cert_list">删除选中行</button>
+            <a class="doc-edit-btn" data-doc="cert_list" data-src="tdoc">腾讯文档 ↗</a>
+            <a class="doc-edit-btn local" data-doc="cert_list" data-src="local">本地文档 ↗</a>
+          </div>
+          <table class="tbl" id="cert_list" data-doc="cert_list">
+            <thead><tr><th style="width:34px"></th><th style="width:18%">证照名称</th><th style="width:22%">证照编号</th><th style="width:16%">归属主体</th><th style="width:14%">有效期</th><th style="width:14%">保管人</th><th style="width:16%">备注</th></tr></thead>
+            <tbody></tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- 内控运营体系 -->
+      <section class="module" id="m_internal">
+        <div class="module-head">
+          <div class="m-title">内控运营体系</div>
+          <div class="m-sub">公司秘书SOP与合规清单</div>
+        </div>
+        <div class="card-grid" id="internalCards" style="margin-bottom:16px;"></div>
+        <div class="panel">
+          <h3>合规清单 <span class="tag">检查表 · 可编辑</span></h3>
+          <div class="tbl-toolbar">
+            <button class="btn sm" data-add="comp_list">+ 添加行</button>
+            <button class="btn gray sm" data-del="comp_list">删除选中行</button>
+            <a class="doc-edit-btn" data-doc="comp_list" data-src="tdoc">腾讯文档 ↗</a>
+            <a class="doc-edit-btn local" data-doc="comp_list" data-src="local">本地文档 ↗</a>
+          </div>
+          <table class="tbl" id="comp_list" data-doc="comp_list">
+            <thead><tr><th style="width:34px"></th><th style="width:22%">合规事项</th><th style="width:18%">责任岗位</th><th style="width:14%">检查频率</th><th style="width:14%">状态</th><th style="width:32%">说明</th></tr></thead>
+            <tbody></tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- 合同体系 -->
+      <section class="module" id="m_contract">
+        <div class="module-head">
+          <div class="m-title">合同体系</div>
+          <div class="m-sub">租赁模板与服务协议模板集合（支持备注与版本记录）</div>
+        </div>
+        <div class="card-grid" id="contractCards"></div>
+      </section>
+
+      <!-- 数据同步 -->
+      <section class="module" id="m_sync">
+        <div class="module-head">
+          <div class="m-title">数据同步</div>
+          <div class="m-sub">通过 Supabase 在电脑与手机间同步数据（需自备 Supabase 项目）</div>
+        </div>
+
+        <div class="panel">
+          <h3>Supabase 连接配置 <span class="tag">仅存本机</span></h3>
+          <div class="row col">
+            <label>API URL（项目地址，形如 https://xxxx.supabase.co）</label>
+            <input id="sbUrl" placeholder="https://your-project.supabase.co">
+            <label>Anon Key（公开密钥，在「项目设置 → API」中复制）</label>
+            <input id="sbKey" placeholder="eyJhbGciOi...">
+            <label>数据空间名（命名空间，避免多项目冲突，可自定义）</label>
+            <input id="sbNs" placeholder="overseas_legal" value="overseas_legal">
+            <label class="ck-line"><input type="checkbox" id="sbAuto"> 自动同步（每次改动后自动上传；打开页面自动下载）</label>
+            <div class="row" style="margin-top:8px">
+              <button class="btn" id="sbSaveCfg">保存配置</button>
+              <button class="btn gray" id="sbPush">上传本机 → 云端</button>
+              <button class="btn gray" id="sbPull">下载云端 → 本机</button>
+              <button class="btn gray" id="sbSync">双向同步</button>
+            </div>
+            <div class="sync-msg" id="sbMsg">尚未连接。</div>
+          </div>
+        </div>
+
+        <div class="panel">
+          <h3>建表 SQL <span class="tag">仅需执行一次</span></h3>
+          <p class="hint">在 Supabase 控制台的 <b>SQL Editor</b> 中粘贴并执行以下语句（创建数据表并允许匿名读写）：</p>
+          <pre class="code">create table if not exists wb_sync (
+  key text primary key,
+  value jsonb,
+  updated_at timestamptz default now()
+);
+alter table wb_sync enable row level security;
+create policy "anon_full" on wb_sync for all to anon using (true) with check (true);</pre>
+          <p class="hint warn">⚠️ 安全提示：anon key 为公开密钥，上述策略允许任何知道「项目 URL + anon key」的人读写该表。建议把数据空间名设得足够随机（如 overseas_legal_8f3k），且<strong>不要在其中存放高敏感密码 / 密钥</strong>。需要更强隔离时，可在 Supabase 中用更严格的 RLS 策略替代。</p>
+        </div>
+      </section>
+
+    </main>
+
+    <footer class="page-foot">海外事业部法务内部专用工作台 · 本地数据保密存储</footer>
+  </div>
+</div>
+
+<script>
+/* ============ 存储工具 ============ */
+function load(k, d){ try{ var v = localStorage.getItem(k); return v ? JSON.parse(v) : d; }catch(e){ return d; } }
+function save(k, v){ try{ localStorage.setItem(k, JSON.stringify(v)); }catch(e){} if(typeof schedulePush==='function') schedulePush(); }
+function uid(){ return Date.now().toString(36) + Math.random().toString(36).slice(2,7); }
+function todayStr(){ var d=new Date(); return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0'); }
+function esc(s){ return (s==null?'':String(s)).replace(/[&<>]/g, function(c){ return {'&':'&amp;','<':'&lt;','>':'&gt;'}[c]; }); }
+
+/* ============ 农历 ============ */
+var lunarInfo=[19416,19168,42352,21717,53856,55632,91476,22176,39632,21970,19168,42422,42192,53840,119381,46400,54944,44450,38320,84343,18800,42160,46261,27216,27968,109396,11104,38256,21234,18800,25958,54432,59984,28309,23248,11104,100067,37600,116951,51536,54432,120998,46416,22176,107956,9680,37584,53938,43344,46423,27808,46416,86869,19872,42416,83315,21168,43432,59728,27296,44710,43856,19296,43748,42352,21088,62051,55632,23383,22176,38608,19925,19152,42192,54484,53840,54616,46400,46752,103846,38320,18864,43380,42160,45690,27216,27968,44870,43872,38256,19189,18800,25776,29859,59984,27480,21952,43872,38613,37600,51552,55636,54432,55888,30034,22176,43959,9680,37584,51893,43344,46240,47780,44368,21977,19360,42416,86390,21168,43312,31060,27296,44368,23378,19296,42726,42208,53856,60005,54576,23200,30368,38613,19184,19152,42192,118966,53840,54560,56645,46496,22224,21938,18864,42359,42160,43600,111189,27936,44448];
+function lYearDays(y){ var i,sum=348; for(i=0x8000;i>0x8;i>>=1) sum+=(lunarInfo[y-1900]&i)?1:0; return sum+leapDays(y); }
+function leapDays(y){ if(leapMonth(y)) return ((lunarInfo[y-1900]&0x10000)?30:29); return 0; }
+function leapMonth(y){ return (lunarInfo[y-1900]&0xf); }
+function monthDays(y,m){ return ((lunarInfo[y-1900]&(0x10000>>m))?30:29); }
+function solar2lunar(y,m,d){
+  var base=new Date(1900,0,31), obj=new Date(y,m-1,d);
+  var offset=Math.round((obj-base)/86400000); var temp=0,i,leap=0,isLeap=false;
+  for(i=1900;i<2101&&offset>0;i++){ temp=lYearDays(i); offset-=temp; }
+  if(offset<0){ offset+=temp; i--; }
+  var year=i; leap=leapMonth(year); isLeap=false;
+  for(i=1;i<13&&offset>0;i++){
+    if(leap>0&&i==(leap+1)&&!isLeap){ i--; isLeap=true; temp=leapDays(year); }
+    else { temp=monthDays(year,i); }
+    if(isLeap&&i==(leap+1)) isLeap=false;
+    offset-=temp;
+  }
+  if(offset==0&&leap>0&&i==leap+1){ if(isLeap){ isLeap=false; } else { isLeap=true; i--; } }
+  if(offset<0){ offset+=temp; i--; }
+  return { year:year, month:i, day:offset+1, isLeap:isLeap };
+}
+var nStr2=['日','一','二','三','四','五','六','七','八','九','十'];
+var monthStr=['正','二','三','四','五','六','七','八','九','十','冬','腊'];
+function cnDay(d){
+  if(d===10) return '初十'; if(d===20) return '二十'; if(d===30) return '三十';
+  var t=Math.floor(d/10), u=d%10;
+  if(t===0) return '初'+nStr2[u];
+  if(t===1) return '十'+nStr2[u];
+  if(t===2) return '廿'+nStr2[u];
+  if(t===3) return '卅'+nStr2[u];
+  return ''+d;
+}
+function cnMonth(m,isLeap){ return (isLeap?'闰':'')+monthStr[m-1]+'月'; }
+
+/* ============ 时钟 ============ */
+var WEEK=['星期日','星期一','星期二','星期三','星期四','星期五','星期六'];
+function tick(){
+  var d=new Date();
+  var p=function(n){ return String(n).padStart(2,'0'); };
+  var t=p(d.getHours())+':'+p(d.getMinutes())+':'+p(d.getSeconds());
+  document.getElementById('clkTime').textContent=t;
+  document.getElementById('homeTime').textContent=t;
+  var lun=solar2lunar(d.getFullYear(),d.getMonth()+1,d.getDate());
+  var lunar=cnMonth(lun.month,lun.isLeap)+cnDay(lun.day);
+  var ds=d.getFullYear()+'年'+(d.getMonth()+1)+'月'+d.getDate()+'日 '+WEEK[d.getDay()]+'　农历'+lunar;
+  document.getElementById('clkDate').textContent=ds;
+  document.getElementById('homeMeta').innerHTML=ds;
+}
+setInterval(tick,1000); tick();
+
+/* ============ 首页励志轮播 ============ */
+var QUOTES=[
+  "专业是法务人的立身之本，严谨是合规工作的底线。",
+  "今日事今日毕，把每一项合规节点落到实处。",
+  "以证据说话，以规则立身，方能行稳致远。",
+  "细节决定风险，审慎成就专业。",
+  "持续学习香港与涉外法规，是海外法务的核心竞争力。",
+  "把复杂问题拆解为可执行的清单，工作自然有序。",
+  "守得住保密底线，经得起合规检验。",
+  "每一次严谨审核，都是对业务的真实护航。"
+];
+var qi=0;
+function rotateQuote(){
+  var el=document.getElementById('homeQuote');
+  el.style.opacity=0;
+  setTimeout(function(){
+    el.textContent=QUOTES[qi%QUOTES.length];
+    el.style.opacity=1; qi++;
+  },400);
+}
+rotateQuote(); setInterval(rotateQuote,6000);
+
+/* ============ 法务模块卡片定义（双跳转 + 在线备注） ============ */
+var DOC_LINKS = {
+  hk_property_law:"", hk_company_ord:"", group_legal_manual:"",
+  seal_policy:"", cert_list:"",
+  company_sec_sop:"", comp_list:"",
+  lease_template:"", office_lease_template:"", service_agreement_template:"", crossborder_service_template:"",
+  finance_basics:"", finance_compliance:""
+};
+var LOCAL_LINKS = {
+  hk_property_law:"", hk_company_ord:"", group_legal_manual:"",
+  seal_policy:"", cert_list:"",
+  company_sec_sop:"", comp_list:"",
+  lease_template:"", office_lease_template:"", service_agreement_template:"", crossborder_service_template:"",
+  finance_basics:"", finance_compliance:""
+};
+function openLink(key, src){
+  var url=(src==='local'?LOCAL_LINKS[key]:DOC_LINKS[key])||"";
+  if(!url||url.trim()===""){
+    alert((src==='local'?'【本地文档】':'【腾讯文档】')+"该模块尚未配置链接。\n请在页面底部 DOC_LINKS / LOCAL_LINKS 配置区粘贴对应链接到 "+key+" 项。");
+    return;
+  }
+  window.open(url,'_blank');
+}
+// 法务卡片结构：{key, name, note}
+var LEGAL_CARDS = {
+  legal: [
+    { key:"hk_property_law", name:"香港法规", note:"归集香港公司条例、商业法规、涉外经营相关法规，支持备注与笔记留存。" },
+    { key:"group_legal_manual", name:"集团法务手册", note:"集团官方法务管理制度、工作规范、执业准则查阅入口，支持快速打开与在线备注。" }
+  ],
+  cert: [
+    { key:"seal_policy", name:"印章制度", note:"集团及海外公司印章申请、使用、保管、作废全套管理制度归档入口。" }
+  ],
+  internal: [
+    { key:"company_sec_sop", name:"公司秘书SOP", note:"香港公司秘书全套标准化操作流程、年审、报备、资料归档SOP文档入口。" }
+  ],
+  contract: [
+    { key:"lease_template", name:"租赁模板", note:"海外场地、物业、设备商业租赁类标准合同模板合集入口。" },
+    { key:"office_lease_template", name:"办公场地租赁模板", note:"办公场地、仓储类租赁协议模板合集入口。" },
+    { key:"service_agreement_template", name:"服务协议模板", note:"涉外商务服务、合作、委托类协议标准模板合集入口。" },
+    { key:"crossborder_service_template", name:"跨境服务协议模板", note:"跨境商务、代理及合作类服务协议模板合集入口。" }
+  ]
+};
+function renderLegalCards(){
+  ['legal','cert','internal','contract'].forEach(function(mod){
+    var box=document.getElementById(mod+'Cards'); if(!box) return;
+    box.innerHTML='';
+    LEGAL_CARDS[mod].forEach(function(c){
+      var saved=load('biz_'+c.key,null);
+      var name=saved&&saved.name?saved.name:c.name;
+      var note=saved&&saved.note!==undefined?saved.note:c.note;
+      var el=document.createElement('div');
+      el.className='card'; el.setAttribute('data-doc',c.key);
+      el.innerHTML=
+        '<div class="card-top"><div class="file-ico"></div><div class="card-body">'+
+        '<div class="card-name" data-k="name">'+esc(name)+'</div>'+
+        '<div class="card-note" data-k="note">'+esc(note)+'</div></div>'+
+        '<button class="card-edit" title="编辑文字">✎</button></div>'+
+        '<div class="card-foot"><div class="jump-btn" data-src="tdoc">腾讯文档 ↗</div>'+
+        '<div class="jump-btn local" data-src="local">本地文档 ↗</div></div>';
+      // 双跳转
+      el.querySelector('.jump-btn[data-src="tdoc"]').addEventListener('click',function(e){ e.stopPropagation(); openLink(c.key,'tdoc'); });
+      el.querySelector('.jump-btn.local').addEventListener('click',function(e){ e.stopPropagation(); openLink(c.key,'local'); });
+      // 文字编辑
+      var editBtn=el.querySelector('.card-edit');
+      editBtn.addEventListener('click',function(e){
+        e.stopPropagation();
+        var on=el.classList.toggle('editing');
+        el.querySelectorAll('.card-name,.card-note').forEach(function(n){ n.setAttribute('contenteditable',on?'true':'false'); });
+        if(!on){
+          var nm=el.querySelector('.card-name').innerText, nt=el.querySelector('.card-note').innerText;
+          save('biz_'+c.key,{name:nm,note:nt});
+        }
+      });
+      // 双击快速编辑（无需弹窗）
+      el.querySelectorAll('.card-name,.card-note').forEach(function(n){
+        n.addEventListener('dblclick',function(){
+          if(!el.classList.contains('editing')) editBtn.click();
+          n.focus();
+        });
+        n.addEventListener('blur',function(){
+          if(el.classList.contains('editing')){
+            save('biz_'+c.key,{name:el.querySelector('.card-name').innerText,note:el.querySelector('.card-note').innerText});
+          }
+        });
+      });
+      box.appendChild(el);
+    });
+  });
+}
+
+/* ============ 通用表格（证照清单 / 合规清单） ============ */
+function initTable(tid){
+  var table=document.getElementById(tid); if(!table) return;
+  var key='table_'+tid;
+  try{ var s=load(key,null); if(s) table.querySelector('tbody').innerHTML=s; }catch(e){}
+  var sec=table.closest('.panel');
+  sec.querySelector('[data-add="'+tid+'"]').addEventListener('click',function(){
+    var cols=table.querySelectorAll('thead th').length;
+    var tr=document.createElement('tr');
+    var cells='<td style="text-align:center"><input type="checkbox" class="row-sel"></td>';
+    for(var i=1;i<cols;i++) cells+='<td contenteditable="true"></td>';
+    tr.innerHTML=cells; table.querySelector('tbody').appendChild(tr); persist();
+  });
+  sec.querySelector('[data-del="'+tid+'"]').addEventListener('click',function(){
+    var ch=table.querySelectorAll('.row-sel:checked');
+    if(!ch.length){ alert('请先勾选要删除的行。'); return; }
+    ch.forEach(function(c){ c.closest('tr').remove(); }); persist();
+  });
+  table.addEventListener('input',persist); table.addEventListener('change',persist);
+  function persist(){ try{ save(key, table.querySelector('tbody').innerHTML); }catch(e){} }
+}
+function initDocBtns(){
+  document.querySelectorAll('.doc-edit-btn').forEach(function(b){
+    b.addEventListener('click',function(e){ e.preventDefault(); e.stopPropagation(); openLink(b.getAttribute('data-doc'),b.getAttribute('data-src')); });
+  });
+}
+
+/* ============ 今日计划 ============ */
+function getPlan(){ return load('wb_plan',[]); }
+function renderPlan(){
+  var list=document.getElementById('planList'); var arr=getPlan().filter(function(x){ return x.date===todayStr(); });
+  arr.sort(function(a,b){ return (a.time||'').localeCompare(b.time||''); });
+  if(!arr.length){ list.innerHTML='<div class="empty">今日暂无日程，使用上方表单添加。</div>'; return; }
+  list.innerHTML='';
+  arr.forEach(function(it){
+    var el=document.createElement('div'); el.className='item'; el.setAttribute('draggable','true'); el.dataset.id=it.id;
+    el.innerHTML='<div class="handle">⠿</div><div class="body"><div class="tt" data-f="title">'+esc(it.title)+'</div>'+
+      '<div class="meta">⏰ '+esc(it.time||'')+' · <span class="pill plan">'+esc(it.tag||'')+'</span>'+(it.detail?' · '+esc(it.detail):'')+'</div></div>'+
+      '<div class="ops"><button class="icon sm ed">改</button><button class="icon sm del">删</button></div>';
+    bindItem(el,it,function(){ renderPlan(); updateDash(); });
+    list.appendChild(el);
+  });
+  makeSortable(list,getPlan,function(a){ save('wb_plan',a); renderPlan(); });
+}
+document.getElementById('plAdd').addEventListener('click',function(){
+  var time=document.getElementById('plTime').value, title=document.getElementById('plTitle').value.trim();
+  var tag=document.getElementById('plTag').value, detail=document.getElementById('plDetail').value.trim();
+  if(!title){ alert('请填写事项'); return; }
+  var arr=getPlan(); arr.push({id:uid(),date:todayStr(),time:time,title:title,tag:tag,detail:detail});
+  save('wb_plan',arr);
+  document.getElementById('plTitle').value=''; document.getElementById('plDetail').value=''; document.getElementById('plTime').value='';
+  renderPlan(); updateDash();
+});
+
+/* ============ 工作待办 ============ */
+var todoFilter='all', showDone=false;
+function getTodo(){ return load('wb_todo',[]); }
+function renderTodo(){
+  var list=document.getElementById('todoList'); var arr=getTodo();
+  if(todoFilter!=='all') arr=arr.filter(function(x){ return x.type===todoFilter; });
+  if(!showDone) arr=arr.filter(function(x){ return x.status!=='done'; });
+  arr.sort(function(a,b){ return (a.order||0)-(b.order||0); });
+  if(!arr.length){ list.innerHTML='<div class="empty">暂无任务。</div>'; return; }
+  list.innerHTML='';
+  arr.forEach(function(it){
+    var el=document.createElement('div'); el.className='item'; el.setAttribute('draggable','true'); el.dataset.id=it.id;
+    var priCls=it.priority==='hi'?'hi':it.priority==='mid'?'mid':'lo';
+    var priTxt=it.priority==='hi'?'高':it.priority==='mid'?'中':'低';
+    var stCls=it.status==='done'?'done':it.status==='delay'?'delay':'';
+    var stTxt=it.status==='done'?'已完成':it.status==='delay'?'延期':'未完成';
+    el.innerHTML='<div class="handle">⠿</div><div class="body"><div class="tt" data-f="title">'+
+      (it.priority==='hi'?'<span class="star">★</span> ':'')+esc(it.title)+'</div>'+
+      '<div class="meta"><span class="pill '+priCls+'">'+priTxt+'优先级</span> <span class="pill '+stCls+'">'+stTxt+'</span> <span class="pill plan">'+esc(it.type||'')+'</span></div></div>'+
+      '<div class="ops"><button class="icon sm st">状态</button><button class="icon sm ed">改</button><button class="icon sm del">删</button></div>';
+    // 状态切换
+    el.querySelector('.st').addEventListener('click',function(e){ e.stopPropagation();
+      var seq=['todo','done','delay']; var i=seq.indexOf(it.status==='todo'?'todo':it.status); it.status=seq[(i+1)%3]; save('wb_todo',getTodo()); renderTodo(); updateDash();
+    });
+    bindItem(el,it,function(){ renderTodo(); updateDash(); },true);
+    list.appendChild(el);
+  });
+  makeSortable(list,getTodo,function(a){ a.forEach(function(x,idx){ x.order=idx; }); save('wb_todo',a); renderTodo(); });
+}
+document.getElementById('tdAdd').addEventListener('click',function(){
+  var title=document.getElementById('tdTitle').value.trim();
+  if(!title){ alert('请填写任务内容'); return; }
+  var arr=getTodo(); var max=arr.reduce(function(m,x){ return Math.max(m,x.order||0); },0);
+  arr.push({id:uid(),title:title,priority:document.getElementById('tdPri').value,type:document.getElementById('tdType').value,status:'todo',order:max+1});
+  save('wb_todo',arr); document.getElementById('tdTitle').value=''; renderTodo(); updateDash();
+});
+document.querySelectorAll('.flt').forEach(function(b){ b.addEventListener('click',function(){ todoFilter=b.dataset.f; renderTodo(); }); });
+document.getElementById('tdShowDone').addEventListener('click',function(){ showDone=!showDone; this.textContent=showDone?'隐藏已完成':'显示已完成'; renderTodo(); });
+
+/* ============ 学习管理 ============ */
+function getStudy(){ return load('wb_study',[]); }
+function renderStudy(){
+  var list=document.getElementById('studyList'); var arr=getStudy();
+  if(!arr.length){ list.innerHTML='<div class="empty">暂无学习项，使用上方表单添加。</div>'; return; }
+  list.innerHTML='';
+  arr.forEach(function(it){
+    var pct=it.goal>0?Math.min(100,Math.round((it.done||0)/it.goal*100)):0;
+    var el=document.createElement('div'); el.className='item';
+    el.innerHTML='<div class="body" style="flex:1"><div class="tt" data-f="name">'+esc(it.name)+'</div>'+
+      '<div class="meta"><span class="pill plan">'+esc(it.cat||'')+'</span> 本周 '+esc(it.done||0)+' / '+esc(it.goal||0)+' 分钟 · 累计 '+esc(it.total||0)+' 分钟</div>'+
+      '<div class="progress"><i style="width:'+pct+'%"></i></div></div>'+
+      '<div class="ops"><button class="icon sm ck">+30分钟</button><button class="icon sm ed">改</button><button class="icon sm del">删</button></div>';
+    el.querySelector('.ck').addEventListener('click',function(e){ e.stopPropagation(); it.done=(it.done||0)+30; it.total=(it.total||0)+30; save('wb_study',getStudy()); renderStudy(); });
+    bindItem(el,it,function(){ renderStudy(); },true);
+    list.appendChild(el);
+  });
+}
+document.getElementById('stAdd').addEventListener('click',function(){
+  var name=document.getElementById('stName').value.trim(), goal=parseInt(document.getElementById('stGoal').value)||0, cat=document.getElementById('stCat').value;
+  if(!name){ alert('请填写学习内容'); return; }
+  var arr=getStudy(); arr.push({id:uid(),name:name,goal:goal,cat:cat,done:0,total:0});
+  save('wb_study',arr); document.getElementById('stName').value=''; document.getElementById('stGoal').value=''; renderStudy();
+});
+
+/* ============ 备忘录 ============ */
+function getMemo(){ return load('wb_memo',[]); }
+function renderMemo(){
+  var list=document.getElementById('memoList'); var q=document.getElementById('memoSearch').value.trim().toLowerCase();
+  var arr=getMemo().slice();
+  if(q) arr=arr.filter(function(x){ return (x.text||'').toLowerCase().indexOf(q)>=0; });
+  arr.sort(function(a,b){ if(a.pinned!==b.pinned) return a.pinned?-1:1; return b.created-a.created; });
+  if(!arr.length){ list.innerHTML='<div class="empty">暂无便签。</div>'; return; }
+  list.innerHTML='';
+  arr.forEach(function(it){
+    var el=document.createElement('div'); el.className='item';
+    el.innerHTML='<div class="body"><div class="tt" data-f="text">'+esc(it.text)+'</div>'+
+      '<div class="meta"><span class="pill plan">'+esc(it.cat||'')+'</span>'+(it.pinned?' <span class="pill done">置顶</span>':'')+'</div></div>'+
+      '<div class="ops"><button class="icon sm pin">置顶</button><button class="icon sm ed">改</button><button class="icon sm del">删</button></div>';
+    el.querySelector('.pin').addEventListener('click',function(e){ e.stopPropagation(); it.pinned=!it.pinned; save('wb_memo',getMemo()); renderMemo(); });
+    bindItem(el,it,function(){ renderMemo(); },true);
+    list.appendChild(el);
+  });
+}
+document.getElementById('memoAdd').addEventListener('click',addMemo);
+document.getElementById('memoText').addEventListener('keydown',function(e){ if(e.key==='Enter') addMemo(); });
+function addMemo(){
+  var t=document.getElementById('memoText').value.trim(); if(!t){ alert('请填写便签内容'); return; }
+  var arr=getMemo(); arr.push({id:uid(),text:t,cat:document.getElementById('memoCat').value,pinned:false,created:Date.now()});
+  save('wb_memo',arr); document.getElementById('memoText').value=''; renderMemo();
+}
+document.getElementById('memoSearch').addEventListener('input',renderMemo);
+
+/* ============ 绑定列表项（编辑/删除/拖拽通用） ============ */
+function bindItem(el,it,after,allowTitle){
+  el.querySelector('.del').addEventListener('click',function(e){ e.stopPropagation();
+    var k=el.closest('#planList')?'wb_plan':el.closest('#todoList')?'wb_todo':el.closest('#studyList')?'wb_study':'wb_memo';
+    var arr=load(k,[]); arr=arr.filter(function(x){ return x.id!==it.id; }); save(k,arr); after();
+  });
+  el.querySelector('.ed').addEventListener('click',function(e){ e.stopPropagation();
+    var f=el.querySelector('[data-f]'); if(!f) return; f.setAttribute('contenteditable','true'); f.focus();
+    function done(){ f.setAttribute('contenteditable','false'); it[f.dataset.f]=f.innerText.trim();
+      var k=el.closest('#planList')?'wb_plan':el.closest('#todoList')?'wb_todo':el.closest('#studyList')?'wb_study':'wb_memo';
+      save(k,load(k,[])); after(); }
+    f.addEventListener('blur',done,{once:true});
+  });
+}
+
+/* ============ 拖拽排序通用 ============ */
+function makeSortable(listEl, getArr, onReorder){
+  var dragEl=null;
+  listEl.querySelectorAll('.item').forEach(function(item){
+    item.addEventListener('dragstart',function(){ dragEl=item; item.classList.add('dragging'); });
+    item.addEventListener('dragend',function(){ item.classList.remove('dragging'); listEl.querySelectorAll('.drop-target').forEach(function(x){x.classList.remove('drop-target');}); });
+    item.addEventListener('dragover',function(e){ e.preventDefault(); if(item!==dragEl){ item.classList.add('drop-target'); } });
+    item.addEventListener('dragleave',function(){ item.classList.remove('drop-target'); });
+    item.addEventListener('drop',function(e){
+      e.preventDefault(); item.classList.remove('drop-target'); if(!dragEl||dragEl===item) return;
+      var arr=getArr();
+      var from=arr.findIndex(function(x){ return x.id===dragEl.dataset.id; });
+      var to=arr.findIndex(function(x){ return x.id===item.dataset.id; });
+      if(from<0||to<0) return;
+      var moved=arr.splice(from,1)[0]; arr.splice(to,0,moved);
+      onReorder(arr);
+    });
+  });
+}
+
+/* ============ 纪念日倒计时（已取消模块，保留存储键兼容） ============ */
+
+/* ============ 首页数据看板 ============ */
+function updateDash(){
+  var plan=getPlan().filter(function(x){ return x.date===todayStr(); }).length;
+  var todo=getTodo().filter(function(x){ return x.status!=='done'; }).length;
+  document.getElementById('stPlan').textContent=plan;
+  document.getElementById('stTodo').textContent=todo;
+}
+
+/* ============ 导航切换 + 折叠 + 拖拽排序 ============ */
+var navItems=document.querySelectorAll('.nav-item');
+var modules=document.querySelectorAll('.module');
+navItems.forEach(function(item){
+  item.addEventListener('click',function(){
+    var t=item.getAttribute('data-target');
+    navItems.forEach(function(n){ n.classList.remove('active'); });
+    item.classList.add('active');
+    modules.forEach(function(m){ m.classList.remove('active'); });
+    document.getElementById(t).classList.add('active');
+    if(t==='m_home') updateDash();
+  });
+});
+document.querySelectorAll('.nav-group-title').forEach(function(t){
+  t.addEventListener('click',function(){ t.closest('.nav-group').classList.toggle('collapsed'); });
+});
+
+/* 导航项拖拽排序（组内持久化） */
+(function(){
+  var order=load('wb_navorder',null);
+  if(order){
+    ['personal','legal'].forEach(function(g){
+      var grp=document.querySelector('.nav-group[data-group="'+g+'"] .nav-items');
+      if(grp&&order[g]){ order[g].forEach(function(id){ var el=grp.querySelector('[data-target="'+id+'"]'); if(el) grp.appendChild(el); }); }
+    });
+  }
+  var dragEl=null;
+  document.querySelectorAll('.nav-item').forEach(function(item){
+    item.addEventListener('dragstart',function(){ dragEl=item; item.classList.add('dragging'); });
+    item.addEventListener('dragend',function(){ item.classList.remove('dragging'); document.querySelectorAll('.drop-target').forEach(function(x){x.classList.remove('drop-target');}); });
+    item.addEventListener('dragover',function(e){ e.preventDefault(); if(item!==dragEl) item.classList.add('drop-target'); });
+    item.addEventListener('dragleave',function(){ item.classList.remove('drop-target'); });
+    item.addEventListener('drop',function(e){
+      e.preventDefault(); item.classList.remove('drop-target'); if(!dragEl||dragEl===item) return;
+      var grp=item.closest('.nav-items'); grp.insertBefore(dragEl,item);
+      var o={personal:[],legal:[]};
+      document.querySelectorAll('.nav-group').forEach(function(g){ var gk=g.dataset.group; g.querySelectorAll('.nav-item').forEach(function(n){ o[gk].push(n.getAttribute('data-target')); }); });
+      save('wb_navorder',o);
+    });
+  });
+})();
+
+/* ============ Supabase 云同步 ============ */
+var cfg = load('wb_sync_cfg', null);
+var applyingRemote = false;
+var syncTimer = null;
+var lastSync = load('wb_sync_last', null);
+
+function setSyncMsg(t, ok){
+  var el = document.getElementById('sbMsg');
+  if(el){ el.textContent = t; el.className = 'sync-msg' + (ok===true?' ok':ok===false?' err':''); }
+  var p = document.getElementById('syncPill');
+  if(p){ p.textContent = (ok===false?'同步失败':ok===true?'已同步':'同步中'); p.className = 'sync-pill' + (ok===true?' on':ok===false?' err':''); }
+}
+function sbHeaders(){ return { 'apikey': cfg.anon, 'Authorization': 'Bearer ' + cfg.anon, 'Content-Type': 'application/json' }; }
+function collectState(){
+  var s = {};
+  ['wb_plan','wb_todo','wb_study','wb_memo','wb_cd','wb_ledger','wb_exercise'].forEach(function(k){ s[k] = load(k, null); });
+  for(var i=0;i<localStorage.length;i++){ var k=localStorage.key(i); if(k.indexOf('table_')===0 || k.indexOf('biz_')===0) s[k] = load(k, null); }
+  return s;
+}
+function applyState(s){
+  if(!s || typeof s!=='object') return;
+  applyingRemote = true;
+  Object.keys(s).forEach(function(k){ if(s[k]!==undefined) save(k, s[k]); });
+  renderLegalCards(); initTable('cert_list'); initTable('comp_list');
+  renderPlan(); renderTodo(); renderStudy(); renderMemo(); updateDash();
+  applyingRemote = false;
+}
+function pushAll(){
+  if(!cfg || !cfg.url || !cfg.anon){ setSyncMsg('请先填写并保存 API URL 与 Anon Key。', false); return; }
+  var ns = cfg.ns || 'overseas_legal';
+  var body = JSON.stringify({ key: ns, value: collectState(), updated_at: new Date().toISOString() });
+  setSyncMsg('上传中…', null);
+  fetch(cfg.url.replace(/\/$/,'') + '/rest/v1/wb_sync', {
+    method: 'POST',
+    headers: Object.assign({ 'Prefer': 'resolution=merge-duplicates' }, sbHeaders()),
+    body: body
+  }).then(function(r){ if(!r.ok) throw new Error('HTTP ' + r.status); lastSync = new Date().toISOString(); save('wb_sync_last', lastSync); setSyncMsg('已上传到云端（' + new Date().toLocaleString() + '）', true); })
+    .catch(function(e){ setSyncMsg('上传失败：' + e.message + '（请确认已在 Supabase 执行建表 SQL 并开启 anon 访问策略）', false); });
+}
+function pullAll(cb){
+  if(!cfg || !cfg.url || !cfg.anon){ setSyncMsg('请先填写并保存 API URL 与 Anon Key。', false); if(cb) cb(false); return; }
+  var ns = cfg.ns || 'overseas_legal';
+  setSyncMsg('下载中…', null);
+  fetch(cfg.url.replace(/\/$/,'') + '/rest/v1/wb_sync?key=eq.' + encodeURIComponent(ns) + '&select=key,value,updated_at', { headers: sbHeaders() })
+    .then(function(r){ if(!r.ok) throw new Error('HTTP ' + r.status); return r.json(); })
+    .then(function(rows){
+      if(!rows || !rows.length){ setSyncMsg('云端暂无数据，可先上传本机数据。', true); if(cb) cb(false); return; }
+      var row = rows[0];
+      if(lastSync && row.updated_at && new Date(row.updated_at) <= new Date(lastSync)){ setSyncMsg('云端无更新（' + new Date(row.updated_at).toLocaleString() + '）', true); if(cb) cb(false); return; }
+      applyState(row.value);
+      lastSync = row.updated_at; save('wb_sync_last', lastSync);
+      setSyncMsg('已从云端同步（' + new Date(row.updated_at).toLocaleString() + '）', true); if(cb) cb(true);
+    })
+    .catch(function(e){ setSyncMsg('下载失败：' + e.message + '（请确认已在 Supabase 执行建表 SQL 并开启 anon 访问策略）', false); if(cb) cb(false); });
+}
+function schedulePush(){ if(!cfg || !cfg.auto) return; if(applyingRemote) return; clearTimeout(syncTimer); syncTimer = setTimeout(pushAll, 800); }
+function initSync(){
+  if(cfg){
+    document.getElementById('sbUrl').value = cfg.url || '';
+    document.getElementById('sbKey').value = cfg.anon || '';
+    document.getElementById('sbNs').value = cfg.ns || 'overseas_legal';
+    document.getElementById('sbAuto').checked = !!cfg.auto;
+    setSyncMsg('已读取本机配置，可手动同步或开启自动同步。', true);
+  }
+  document.getElementById('sbSaveCfg').addEventListener('click', function(){
+    cfg = { url: document.getElementById('sbUrl').value.trim(), anon: document.getElementById('sbKey').value.trim(), ns: (document.getElementById('sbNs').value.trim() || 'overseas_legal'), auto: document.getElementById('sbAuto').checked };
+    save('wb_sync_cfg', cfg); setSyncMsg('配置已保存到本机。', true);
+  });
+  document.getElementById('sbPush').addEventListener('click', pushAll);
+  document.getElementById('sbPull').addEventListener('click', function(){ pullAll(); });
+  document.getElementById('sbSync').addEventListener('click', function(){ pullAll(function(){ pushAll(); }); });
+  if(cfg && cfg.auto && cfg.url && cfg.anon){ pullAll(); }
+}
+
+/* ============ 初始化 ============ */
+renderLegalCards();
+initTable('cert_list'); initTable('comp_list');
+initDocBtns();
+renderPlan(); renderTodo(); renderStudy(); renderMemo(); updateDash(); initSync();
+</script>
+</body>
+</html>
